@@ -60,6 +60,8 @@ pub struct DayCell {
     pub button: gtk::Button,
     pub number: gtk::Label,
     pub date: Cell<NaiveDate>,
+    content: gtk::Overlay,
+    markers: gtk::Box,
 }
 
 pub struct EditForm {
@@ -143,7 +145,10 @@ fn button(text: &str, classes: &[&str]) -> gtk::Button {
 
 impl Ui {
     pub fn build(app: &gtk::Application, cfg: &Config) -> Result<Rc<Ui>> {
-        let db = Db::open_default()?;
+        Self::build_with_db(app, cfg, Db::open_default()?)
+    }
+
+    fn build_with_db(app: &gtk::Application, cfg: &Config, db: Db) -> Result<Rc<Ui>> {
         let today = Local::now().date_naive();
 
         let window = gtk::ApplicationWindow::builder()
@@ -195,6 +200,14 @@ impl Ui {
         ui.connect();
         ui.set_pane(Pane::Right);
         ui.refresh();
+        // Keep the original number-plus-markers footprint using the inherited font metrics.
+        // The overlay centers the number without making the calendar rows more compact.
+        for cell in &ui.w.cells {
+            let (_, number_height, _, _) = cell.number.measure(gtk::Orientation::Vertical, -1);
+            let (_, marker_height, _, _) = cell.markers.measure(gtk::Orientation::Vertical, -1);
+            cell.content
+                .set_height_request(number_height + marker_height);
+        }
         Ok(ui)
     }
 
@@ -248,6 +261,8 @@ impl Ui {
                 let dots = gtk::Box::builder()
                     .orientation(gtk::Orientation::Horizontal)
                     .halign(gtk::Align::Center)
+                    .valign(gtk::Align::End)
+                    .can_target(false)
                     .spacing(2)
                     .build();
                 dots.append(
@@ -262,12 +277,10 @@ impl Ui {
                         .css_classes(["dot", "dot-task"])
                         .build(),
                 );
-                let content = gtk::Box::builder()
-                    .orientation(gtk::Orientation::Vertical)
-                    .halign(gtk::Align::Center)
-                    .build();
-                content.append(&number);
-                content.append(&dots);
+                // Markers belong at the cell's bottom, not in the number's layout:
+                // even transparent dots in a vertical box push the date above its highlight.
+                let content = gtk::Overlay::builder().child(&number).build();
+                content.add_overlay(&dots);
                 let button = gtk::Button::builder()
                     .child(&content)
                     .focusable(false)
@@ -279,6 +292,8 @@ impl Ui {
                     button,
                     number,
                     date: Cell::new(NaiveDate::MIN),
+                    content,
+                    markers: dots,
                 }
             })
             .collect();
@@ -1079,5 +1094,67 @@ impl Ui {
             }
             Err(e) => fail(&format!("{e:#}")),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[gtk::test]
+    #[ignore = "requires a GTK display; run explicitly with --ignored"]
+    fn calendar_numbers_stay_centered_with_markers() {
+        let app = gtk::Application::builder()
+            .application_id(format!("{}.CalendarTest", crate::app::APP_ID))
+            .flags(gio::ApplicationFlags::NON_UNIQUE)
+            .build();
+        app.register(None::<&gio::Cancellable>).unwrap();
+        let css = gtk::CssProvider::new();
+        css.load_from_string(super::super::DEFAULT_CSS);
+        let display = gdk::Display::default().unwrap();
+        gtk::style_context_add_provider_for_display(
+            &display,
+            &css,
+            gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
+        );
+        let ui =
+            Ui::build_with_db(&app, &Config::default(), Db::open_in_memory().unwrap()).unwrap();
+        let cell = &ui.w.cells[0];
+        for (text, today, selected, events, tasks) in [
+            ("13", true, false, false, false),
+            ("20", false, true, false, false),
+            ("8", false, false, false, false),
+            ("13", true, false, true, true),
+            ("20", false, true, true, true),
+        ] {
+            cell.number.set_text(text);
+            for (class, enabled) in [
+                ("today", today),
+                ("selected-day", selected),
+                ("has-events", events),
+                ("has-tasks", tasks),
+            ] {
+                set_class(&cell.button, class, enabled);
+            }
+            let (_, height, _, _) = cell.button.measure(gtk::Orientation::Vertical, 40);
+            cell.button.allocate(40, height, -1, None);
+            let (_, number_height, _, _) = cell.number.measure(gtk::Orientation::Vertical, -1);
+            let (_, marker_height, _, _) = cell.markers.measure(gtk::Orientation::Vertical, -1);
+            assert!(
+                cell.content.height() >= number_height + marker_height,
+                "date {text} must retain the original number-plus-markers row height"
+            );
+            let bounds = cell.number.compute_bounds(&cell.button).unwrap();
+            let center = bounds.y() + bounds.height() / 2.0;
+            assert!(
+                (center - cell.button.height() as f32 / 2.0).abs() <= 1.0,
+                "date {text} must stay centered, independently of marker state"
+            );
+        }
+        gtk::style_context_remove_provider_for_display(&display, &css);
+        while glib::MainContext::default().pending() {
+            glib::MainContext::default().iteration(false);
+        }
+        ui.window.close();
     }
 }

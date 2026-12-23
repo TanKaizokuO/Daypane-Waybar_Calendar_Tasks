@@ -43,6 +43,7 @@ Public, open-source Waybar popup: **Google Calendar (read-only) on the left, a l
 - Layer-shell overlay, anchored top-center by default, or top-right with `[popup] position = "right"`; `margin_top` applies in both modes, `margin_right` only on the right. Keyboard mode `Exclusive` (sway never focuses an `OnDemand` surface on map, so keys would need a click first); closes on Esc, the toggle, or if the compositor revokes focus.
 - Reloads on DB file change (inotify), so MCP/CLI/daemon writes appear live.
 - **Left pane:** month grid; below it the selected day's Google events (read-only, Meet link if present).
+- Date numbers stay centered inside today/selection highlights; event/task dots overlay the cell's bottom edge without shifting the number. Cell height retains the original number-plus-markers footprint, measured from the active font.
 - **Right pane:** with no date selected, Today = Overdue → Due today → collapsible Inbox (undated). Clicking a date shows that date's tasks (Inbox hidden).
 - Theming: dark by default (`[popup] theme = dark|light|system`); built-in dark palette over the GTK theme's dark variant; user `style.css` override.
 
