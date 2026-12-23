@@ -53,7 +53,7 @@ The GTK popup is behind the `gui` cargo feature (on by default). Everything else
 cargo build --no-default-features
 ```
 
-`daypane popup` is unavailable in such a build. CI builds this way (GTK 4.14 + gtk4-layer-shell are not available on its runners).
+`daypane popup` is unavailable in such a build. CI checks this build on `ubuntu-latest` and the default (GUI) build on `ubuntu-26.04`, which packages gtk4-layer-shell.
 
 ## Install
 

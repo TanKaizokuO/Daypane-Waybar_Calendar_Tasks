@@ -26,8 +26,32 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
-      # The GUI (`gui` feature: GTK 4.14 + gtk4-layer-shell) is not built in CI because
-      # gtk4-layer-shell 1.x is not packaged for ubuntu-latest. CI covers everything else.
+      # Headless build without the `gui` feature; the `popup` job covers the GUI.
       - run: cargo fmt --check
       - run: cargo clippy --no-default-features --all-targets -- -D warnings
       - run: cargo test --no-default-features
+
+  popup:
+    # Pinned: needs GTK >= 4.14 and a packaged gtk4-layer-shell (not in 24.04).
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install GTK4, gtk4-layer-shell and a virtual X server
+        run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libgtk4-layer-shell-dev xvfb xauth
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo build
+      - run: cargo test
+
+      # These tests are #[ignore]d locally so they never touch a live session.
+      - name: GTK tests on a virtual display
+        run: xvfb-run -a cargo test -- --ignored
+        env:
+          GDK_BACKEND: x11
