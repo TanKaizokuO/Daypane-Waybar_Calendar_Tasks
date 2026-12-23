@@ -2,7 +2,7 @@
 
 A Waybar popup for Linux: **Google Calendar (read-only) on the left, a local task list on the right** — and the task list can be driven by AI agents over MCP.
 
-Hover over a centered clock pill or click an optional Waybar module and a layer-shell overlay opens with a month grid, the selected day's Google events, and your tasks (Overdue → Due today → Inbox). Everything is keyboard-driven, tasks live in a local SQLite file, and Google access is read-only with *your own* OAuth client — no bundled credentials, nothing hosted.
+Click your Waybar clock or the optional Waybar module, or bind `daypane popup --show` to a key, and a layer-shell overlay opens with a month grid, the selected day's Google events, and your tasks (Overdue → Due today → Inbox). Everything is keyboard-driven, tasks live in a local SQLite file, and Google access is read-only with *your own* OAuth client — no bundled credentials, nothing hosted.
 
 ## Features
 
