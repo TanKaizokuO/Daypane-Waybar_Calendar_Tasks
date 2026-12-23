@@ -9,7 +9,7 @@
 Public, open-source Waybar popup: **Google Calendar (read-only) on the left, a local task list on the right**, with the task list drivable by AI agents over MCP. Differentiator vs Waycal/mycal: real Google integration done right + agent-native tasks.
 
 ## Stack
-- Rust, single binary, subcommands: `popup | hotzone | daemon | mcp | install | login | calendars | add | today | next | done | reopen | rm | restore | ls`.
+- Rust, single binary, subcommands: `popup | daemon | mcp | install | login | calendars | add | today | next | done | reopen | rm | restore | ls`.
 - gtk4-rs + gtk4-layer-shell; rusqlite (WAL); `rmcp` (official Rust MCP SDK).
 - Paths via XDG: `$XDG_CONFIG_HOME/$APP/config.toml`, `$XDG_DATA_HOME/$APP/$APP.db`, `$XDG_CONFIG_HOME/$APP/style.css`.
 
@@ -43,20 +43,17 @@ Public, open-source Waybar popup: **Google Calendar (read-only) on the left, a l
 - Layer-shell overlay, anchored top-center by default, or top-right with `[popup] position = "right"`; `margin_top` applies in both modes, `margin_right` only on the right. Keyboard mode `Exclusive` (sway never focuses an `OnDemand` surface on map, so keys would need a click first); closes on Esc, the toggle, or if the compositor revokes focus.
 - Reloads on DB file change (inotify), so MCP/CLI/daemon writes appear live.
 - **Left pane:** month grid; below it the selected day's Google events (read-only, Meet link if present).
+- Date numbers stay centered inside today/selection highlights; event/task dots overlay the cell's bottom edge without shifting the number. Cell height retains the original number-plus-markers footprint, measured from the active font.
 - **Right pane:** with no date selected, Today = Overdue → Due today → collapsible Inbox (undated). Clicking a date shows that date's tasks (Inbox hidden).
 - Theming: dark by default (`[popup] theme = dark|light|system`); built-in dark palette over the GTK theme's dark variant; user `style.css` override.
 
-## Hover zone (`$APP hotzone`)
-- Separate single-instance GTK application with an invisible top-centered layer-shell overlay, exclusive zone `-1`, and no keyboard focus. Run it from the compositor session (e.g. sway `exec $APP hotzone`).
-- `[hover]` defaults: `enabled = true`, `width = 190`, `height = 40`, `delay_ms = 150`. If disabled, the command exits successfully. Pointer entry starts the delay; leaving cancels it; expiry invokes `$APP popup --show`. The surface intercepts pointer input over the configured area.
-
 ## Input
-- Vim-style: `h/j/k/l` + arrows move days; `Tab` switches panes; `j/k` tasks; `x` complete; `e` edit; `d` trash; `u` undo; `t` today; `N` capture; `/` search; `Esc` close.
-- Quick capture: English natural-language dates ("mon 5pm", "tomorrow", "in 3 days", "nov 20"), parsed locally, plus `#tag`, `!high`, bare URLs → links. Live parse preview chip; Enter saves.
+- Vim-style: `h/j/k/l` + arrows move days; `Tab` switches panes; `j/k` tasks; `x` complete; `e` edit; `d` trash; `u` undo; `t` today; `n` (or `Shift+n`) capture; `/` search; `Esc` close.
+- Quick capture creates local tasks, not Google events: English natural-language dates ("mon 5pm", "tomorrow", "in 3 days", "nov 20"), parsed locally, plus `#tag`, `!high`, bare URLs → links. Live parse preview chip; Enter saves to SQLite, refreshes the task list, and offers undo.
 - `/` searches tasks and cached events.
 
 ## Waybar
-- Daemon writes Waybar JSON (`return-type: json`): text = next-event countdown, else open-task count; tooltip = today's agenda; class `overdue` when overdue tasks exist. Left-click toggles popup.
+- Daemon writes Waybar JSON (`return-type: json`): text = next-event countdown, else open-task count; tooltip = today's agenda; class `overdue` when overdue tasks exist. Left-click toggles popup; hovering never opens it.
 
 ## CLI
 - `$APP add "<capture syntax>"`, `$APP today`, `$APP next`, `$APP done <id>`, `$APP reopen <id>`, `$APP rm <id>` (trash), `$APP restore <id>`, `$APP ls [filters]`.

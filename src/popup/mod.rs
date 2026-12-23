@@ -5,7 +5,6 @@
 
 mod form;
 mod format;
-pub mod hotzone;
 mod layout;
 mod render;
 mod ui;

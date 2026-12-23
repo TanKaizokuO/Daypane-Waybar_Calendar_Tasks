@@ -79,10 +79,6 @@ impl Vars {
             .with("POPUP_WIDTH", c.popup.width.to_string())
             .with("POPUP_HEIGHT", c.popup.height.to_string())
             .with("POPUP_THEME", c.popup.theme.as_str())
-            .with("HOVER_ENABLED", c.hover.enabled.to_string())
-            .with("HOVER_WIDTH", c.hover.width.to_string())
-            .with("HOVER_HEIGHT", c.hover.height.to_string())
-            .with("HOVER_DELAY_MS", c.hover.delay_ms.to_string())
             .with(
                 "REMINDERS_TASK_OFFSET_MINUTES",
                 c.reminders.task_offset_minutes.to_string(),
@@ -273,12 +269,6 @@ fn print_exec_fallback(exec: &Path) {
     println!();
 }
 
-fn print_hotzone_help(exec: &Path) {
-    let exec = shell_quote(&exec.to_string_lossy());
-    println!("# ── Hover zone (add to your sway config) ──");
-    println!("  exec {exec} hotzone\n");
-}
-
 pub fn run(args: InstallArgs) -> Result<()> {
     let exec = std::env::current_exe()
         .and_then(|p| p.canonicalize())
@@ -310,7 +300,6 @@ pub fn run(args: InstallArgs) -> Result<()> {
             print_exec_fallback(&exec);
         }
         print_waybar_help(&rendered);
-        print_hotzone_help(&exec);
         return Ok(());
     }
 
@@ -351,7 +340,6 @@ pub fn run(args: InstallArgs) -> Result<()> {
         );
     }
     print_waybar_help(&rendered);
-    print_hotzone_help(&exec);
 
     match systemd_error {
         Some(e) => Err(e.context(format!(

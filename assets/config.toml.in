@@ -11,13 +11,6 @@ height = @POPUP_HEIGHT@
 # Colour scheme: "dark", "light", or "system" (leave the GTK setting alone).
 theme = "@POPUP_THEME@"
 
-[hover]
-# Start the hotzone from your compositor session to enable hover.
-enabled = @HOVER_ENABLED@
-width = @HOVER_WIDTH@
-height = @HOVER_HEIGHT@
-delay_ms = @HOVER_DELAY_MS@
-
 [reminders]
 # Minutes before a task's due time to send a notification (tasks with a time only).
 task_offset_minutes = @REMINDERS_TASK_OFFSET_MINUTES@

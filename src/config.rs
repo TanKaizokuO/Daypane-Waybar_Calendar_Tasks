@@ -9,7 +9,6 @@ use serde::{Deserialize, Serialize};
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
     pub popup: PopupConfig,
-    pub hover: HoverConfig,
     pub reminders: ReminderConfig,
     pub google: GoogleConfig,
     pub waybar: WaybarConfig,
@@ -74,26 +73,6 @@ impl Default for PopupConfig {
             width: 760,
             height: 480,
             theme: Theme::Dark,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(default, deny_unknown_fields)]
-pub struct HoverConfig {
-    pub enabled: bool,
-    pub width: i32,
-    pub height: i32,
-    pub delay_ms: u64,
-}
-
-impl Default for HoverConfig {
-    fn default() -> Self {
-        Self {
-            enabled: true,
-            width: 190,
-            height: 40,
-            delay_ms: 150,
         }
     }
 }
@@ -177,35 +156,13 @@ mod tests {
     }
 
     #[test]
-    fn popup_and_hover_defaults_and_parsing() {
+    fn popup_defaults_and_parsing() {
         let defaults: Config = toml::from_str("").unwrap();
         assert_eq!(defaults.popup.position, Position::Center);
-        assert!(defaults.hover.enabled);
-        assert_eq!(
-            (
-                defaults.hover.width,
-                defaults.hover.height,
-                defaults.hover.delay_ms
-            ),
-            (190, 40, 150)
-        );
 
-        let config: Config = toml::from_str(
-            "[popup]\nposition = \"right\"\n[hover]\nenabled = false\nwidth = 220\nheight = 30\ndelay_ms = 75\n",
-        )
-        .unwrap();
+        let config: Config = toml::from_str("[popup]\nposition = \"right\"\n").unwrap();
         assert_eq!(config.popup.position, Position::Right);
-        assert!(!config.hover.enabled);
-        assert_eq!(
-            (
-                config.hover.width,
-                config.hover.height,
-                config.hover.delay_ms
-            ),
-            (220, 30, 75)
-        );
         assert!(toml::from_str::<Config>("[popup]\nposition = \"left\"").is_err());
-        assert!(toml::from_str::<Config>("[hover]\nunknown = true").is_err());
     }
 
     #[test]

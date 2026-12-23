@@ -6,7 +6,7 @@ use chrono::{DateTime, Datelike, NaiveDate, TimeZone};
 
 use crate::db::{Event, Priority, Task};
 
-pub const HINT: &str = "Tab pane · h/j/k/l move · x done · e edit · d trash · u undo · t today · N new · / search · Esc close";
+pub const HINT: &str = "Tab pane · h/j/k/l move · x done · e edit · d trash · u undo · t today · n new · / search · Esc close";
 
 /// "09:00–10:00", "All day"; with `with_date`, prefixed by the start day ("Fri 14 Nov 09:00–10:00").
 pub fn event_when<Tz: TimeZone>(e: &Event, tz: &Tz, with_date: bool) -> String
