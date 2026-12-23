@@ -636,7 +636,7 @@ impl Ui {
                 self.undo();
                 true
             }
-            gdk::Key::N => {
+            gdk::Key::n | gdk::Key::N => {
                 self.enter_capture();
                 true
             }
@@ -1100,6 +1100,7 @@ impl Ui {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::db::{Priority, TaskFilter};
 
     #[gtk::test]
     #[ignore = "requires a GTK display; run explicitly with --ignored"]
@@ -1152,6 +1153,78 @@ mod tests {
             );
         }
         gtk::style_context_remove_provider_for_display(&display, &css);
+        while glib::MainContext::default().pending() {
+            glib::MainContext::default().iteration(false);
+        }
+        ui.window.close();
+    }
+
+    #[gtk::test]
+    #[ignore = "requires a GTK display; run explicitly with --ignored"]
+    fn capture_shortcuts_save_and_render_tasks() {
+        let app = gtk::Application::builder()
+            .application_id(format!("{}.CaptureTest", crate::app::APP_ID))
+            .flags(gio::ApplicationFlags::NON_UNIQUE)
+            .build();
+        app.register(None::<&gio::Cancellable>).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("capture.db");
+        let ui = Ui::build_with_db(&app, &Config::default(), Db::open(&path).unwrap()).unwrap();
+        let controllers = ui.window.observe_controllers();
+        let keys = (0..controllers.n_items())
+            .find_map(|index| {
+                controllers
+                    .item(index)?
+                    .downcast::<gtk::EventControllerKey>()
+                    .ok()
+            })
+            .expect("window key controller");
+        assert_eq!(keys.propagation_phase(), gtk::PropagationPhase::Capture);
+
+        for (key, mods) in [
+            (gdk::Key::n, gdk::ModifierType::empty()),
+            (gdk::Key::N, gdk::ModifierType::SHIFT_MASK),
+        ] {
+            assert!(
+                keys.emit_by_name::<bool>("key-pressed", &[&key, &0u32, &mods]),
+                "{key:?} should open quick capture"
+            );
+            assert_eq!(ui.state.borrow().mode, Mode::Capture);
+            assert!(ui.w.bar.get_visible());
+            assert!(ui.w.entry.text().is_empty());
+            ui.w.entry
+                .set_text("Capture regression today at 17:00 #work !high https://example.com");
+            assert!(ui.w.chip.get_visible());
+            assert!(!ui.w.chip.has_css_class("invalid"));
+            ui.w.entry.emit_by_name::<()>("activate", &[]);
+
+            // Reopen the database to check a real committed write, not just UI state.
+            let tasks = Db::open(&path)
+                .unwrap()
+                .list_tasks(&TaskFilter::default())
+                .unwrap();
+            assert_eq!(tasks.len(), 1);
+            let task = &tasks[0];
+            assert_eq!(task.title, "Capture regression");
+            assert_eq!(task.due_date, Some(Local::now().date_naive()));
+            assert_eq!(task.due_time, chrono::NaiveTime::from_hms_opt(17, 0, 0));
+            assert_eq!(task.priority, Priority::High);
+            assert_eq!(task.tags, ["work"]);
+            assert_eq!(task.links, ["https://example.com"]);
+            assert_eq!(ui.state.borrow().mode, Mode::Normal);
+            assert_eq!(ui.selected_task_id(), Some(task.id));
+            assert!(!ui.w.bar.get_visible());
+            assert!(ui.rows.borrow().iter().any(|(id, _)| *id == task.id));
+            assert!(ui.w.status.text().starts_with("Added “Capture regression”"));
+
+            assert!(keys.emit_by_name::<bool>(
+                "key-pressed",
+                &[&gdk::Key::u, &0u32, &gdk::ModifierType::empty()],
+            ));
+            assert!(ui.db.list_tasks(&TaskFilter::default()).unwrap().is_empty());
+            assert!(ui.rows.borrow().is_empty());
+        }
+        // Rendering schedules idle callbacks retaining Ui; drain them before teardown.
         while glib::MainContext::default().pending() {
             glib::MainContext::default().iteration(false);
         }

@@ -48,8 +48,8 @@ Public, open-source Waybar popup: **Google Calendar (read-only) on the left, a l
 - Theming: dark by default (`[popup] theme = dark|light|system`); built-in dark palette over the GTK theme's dark variant; user `style.css` override.
 
 ## Input
-- Vim-style: `h/j/k/l` + arrows move days; `Tab` switches panes; `j/k` tasks; `x` complete; `e` edit; `d` trash; `u` undo; `t` today; `N` capture; `/` search; `Esc` close.
-- Quick capture: English natural-language dates ("mon 5pm", "tomorrow", "in 3 days", "nov 20"), parsed locally, plus `#tag`, `!high`, bare URLs → links. Live parse preview chip; Enter saves.
+- Vim-style: `h/j/k/l` + arrows move days; `Tab` switches panes; `j/k` tasks; `x` complete; `e` edit; `d` trash; `u` undo; `t` today; `n` (or `Shift+n`) capture; `/` search; `Esc` close.
+- Quick capture creates local tasks, not Google events: English natural-language dates ("mon 5pm", "tomorrow", "in 3 days", "nov 20"), parsed locally, plus `#tag`, `!high`, bare URLs → links. Live parse preview chip; Enter saves to SQLite, refreshes the task list, and offers undo.
 - `/` searches tasks and cached events.
 
 ## Waybar
