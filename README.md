@@ -349,3 +349,5 @@ The project name is defined **once**, in `Cargo.toml` (`[package] name`). Rust c
 ## License
 
 [MIT](LICENSE) © 2026 TanKaizokuO
+
+More of my projects: [github.com/TanKaizokuO](https://github.com/TanKaizokuO)
